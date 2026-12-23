@@ -104,6 +104,19 @@ class SourceChecks(unittest.TestCase):
         self.assertRegex(out, r"FAIL\s+filled")
         self.assertRegex(out, r"FAIL\s+fresh")
 
+    def test_a_date_in_the_future_is_not_fresh(self):
+        duckdb.connect(self.db).execute(
+            "UPDATE analytics.customers SET updated_at = DATE '9999-12-31' WHERE customer_id = 1").close()
+        code, out = self.one("analytics.customers", "segment",
+                             **{"Freshness Column": "updated_at", "Max Age Days": "7"})
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"FAIL\s+fresh\s+newest 9999-12-31 is in the future")
+
+    def test_a_day_ahead_is_allowed_for_time_zones(self):
+        extra = {"Freshness Column": "order_date", "Max Age Days": "2"}
+        self.assertEqual(self.run_checks(self.write("s.csv", [self.field("analytics.orders", "revenue", **extra)]),
+                                         today="2026-12-21")[0], 0)
+
     def test_no_freshness_rule_is_not_a_pass(self):
         self.assertEqual(self.one("analytics.orders", "revenue", **{"Freshness Column": ""})[0], 2)
 

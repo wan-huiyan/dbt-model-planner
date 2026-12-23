@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a small DuckDB file of SYNTHETIC data with four faults planted in it.
+"""Build a small DuckDB file of SYNTHETIC data with five faults planted in it.
 
     python3 examples/make_demo_db.py demo.duckdb
 

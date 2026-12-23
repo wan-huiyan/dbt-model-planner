@@ -171,8 +171,11 @@ def run_field(con, check: dict, today: dt.date) -> list[tuple[str, str, str]]:
                 day = latest.date() if isinstance(latest, dt.datetime) else (
                     latest if isinstance(latest, dt.date) else dt.date.fromisoformat(str(latest)[:10]))
                 age, limit = (today - day).days, int(check["max_age"])
-                out.append(("fresh", PASS if age <= limit else FAIL,
-                            f"newest {day}, {age} days old, limit {limit}"))
+                if age < -1:  # one day of slack for time zones
+                    out.append(("fresh", FAIL, f"newest {day} is in the future: placeholder or bad dates"))
+                else:
+                    out.append(("fresh", PASS if age <= limit else FAIL,
+                                f"newest {day}, {age} days old, limit {limit}"))
         except (duckdb.Error, ValueError) as exc:
             out.append(("fresh", CANNOT, str(exc).splitlines()[0]))
     return out
