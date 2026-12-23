@@ -146,6 +146,27 @@ class SourceChecks(unittest.TestCase):
     def test_clean_join(self):
         self.assertEqual(self.join("analytics.orders", "analytics.customers", "customer_id")[0], 0)
 
+    def test_a_join_that_matches_nothing_is_not_clean(self):
+        con = duckdb.connect(self.db)
+        con.execute("CREATE TABLE analytics.no_rows AS SELECT * FROM analytics.products WHERE false").close()
+        code, out = self.join("analytics.orders", "analytics.no_rows", "product_id", once="yes")
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"FAIL\s+fanout\s+0 of 200 left rows find a match")
+        self.assertNotRegex(out, r"PASS\s+repeat")
+
+    def test_an_empty_joins_file_is_not_a_pass(self):
+        joins = Path(self.dir.name) / "j.csv"
+        joins.write_text("Left Table,Right Table,Left Key,Right Key\n")
+        sheet = self.write("s.csv", [self.field("analytics.orders", "revenue")])
+        self.assertEqual(self.run_checks(sheet, str(joins))[0], 2)
+
+    def test_an_unquoted_comma_is_reported_not_a_crash(self):
+        path = Path(self.dir.name) / "s.csv"
+        path.write_text("Source Table,Source Field,Freshness Column\nanalytics.orders,revenue,none,and more\n")
+        code, out = self.run_checks(str(path))
+        self.assertEqual(code, 2, out)
+        self.assertIn("line 2: more cells than the header", out)
+
     def test_values_repeat_although_row_count_does_not_change(self):
         code, out = self.join("analytics.events", "analytics.orders", "order_id", once="yes")
         self.assertEqual(code, 1, out)

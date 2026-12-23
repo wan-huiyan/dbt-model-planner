@@ -4,7 +4,8 @@
 - The skill is now about sign-off and source checks. It hands SQL writing to
   dbt Labs' agent skills; the earlier building advice is in `references/`.
 - New `scripts/source_checks.py`: exists, filled, fresh, join fan-out and repeated
-  values, tested on DuckDB with synthetic data. A date in the future is not fresh.
+  values, tested on DuckDB with synthetic data. A date in the future is not fresh,
+  and a join that matches nothing does not pass.
 - Added the MIT licence file.
 - Fixed the clone install, which left SKILL.md nested.
 - All version fields now agree.

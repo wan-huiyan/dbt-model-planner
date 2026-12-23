@@ -3,10 +3,10 @@
 
 For every row of the sheet:
   exists   the source column is in the table
-  filled   it holds values, at or above "Min Filled %"
+  filled   it holds values, at or above "Min Filled %" (an empty string counts as a value)
   fresh    the newest "Freshness Column" value is within "Max Age Days"
 For every row of the joins file:
-  fanout   a LEFT JOIN does not add rows
+  fanout   a LEFT JOIN finds at least one match and does not add rows
   repeat   if "One Left Row Per Key" is yes, no right-hand row lands on two left rows
 
     python3 source_checks.py --sheet signoff.csv --joins joins.csv --duckdb warehouse.duckdb
@@ -29,6 +29,7 @@ import sys
 
 TABLE = re.compile(r"^`?[A-Za-z_][A-Za-z0-9_\-]*(\.[A-Za-z_][A-Za-z0-9_\-]*){0,2}`?$")
 COLUMN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+EXTRA_CELLS = "extra cells"
 PASS, FAIL, CANNOT, WAIVED = "PASS", "FAIL", "CANNOT CHECK", "WAIVED"
 
 
@@ -72,7 +73,9 @@ def join_on(left_keys: list[str], right_keys: list[str]) -> str:
 
 def fanout_sql(left: str, right: str, lk: list[str], rk: list[str]) -> str:
     return (f"SELECT (SELECT COUNT(*) FROM {left} AS l) AS rows_before, "
-            f"(SELECT COUNT(*) FROM {left} AS l LEFT JOIN {right} AS r ON {join_on(lk, rk)}) AS rows_after")
+            f"(SELECT COUNT(*) FROM {left} AS l LEFT JOIN {right} AS r ON {join_on(lk, rk)}) AS rows_after, "
+            f"(SELECT COUNT(*) FROM {left} AS l WHERE EXISTS "
+            f"(SELECT 1 FROM {right} AS r WHERE {join_on(lk, rk)})) AS rows_matched")
 
 
 def repeat_sql(left: str, right: str, lk: list[str], rk: list[str]) -> str:
@@ -87,7 +90,14 @@ def repeat_sql(left: str, right: str, lk: list[str], rk: list[str]) -> str:
 
 def read_csv(path: str) -> list[dict]:
     with open(path, newline="", encoding="utf-8-sig") as fh:
-        return [{(k or "").strip(): (v or "").strip() for k, v in row.items()} for row in csv.DictReader(fh)]
+        rows = []
+        for row in csv.DictReader(fh):
+            extra = row.pop(None, None)
+            clean = {(k or "").strip(): (v or "").strip() for k, v in row.items()}
+            if extra:  # an unquoted comma has moved every later cell
+                clean[EXTRA_CELLS] = str(len(extra))
+            rows.append(clean)
+        return rows
 
 
 def field_checks(row: dict) -> dict:
@@ -186,11 +196,12 @@ def run_join(con, check: dict) -> list[tuple[str, str, str]]:
 
     out = []
     try:
-        before, after = con.execute(check["fanout"]).fetchone()
+        before, after, matched = con.execute(check["fanout"]).fetchone()
         if not before:
-            out.append(("fanout", CANNOT, "the left table has no rows"))
-        else:
-            out.append(("fanout", PASS if after == before else FAIL, f"{before} rows before, {after} after"))
+            return [("fanout", CANNOT, "the left table has no rows")]
+        if not matched:
+            return [("fanout", FAIL, f"0 of {before} left rows find a match: wrong key, or the right table is empty")]
+        out.append(("fanout", PASS if after == before else FAIL, f"{before} rows before, {after} after"))
         if check["repeat"]:
             keys, rows = con.execute(check["repeat"]).fetchone()
             out.append(("repeat", PASS if not keys else FAIL,
@@ -217,6 +228,9 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, csv.Error, UnicodeError) as exc:
         print(f"{CANNOT}  {exc}", file=sys.stderr)
         return 2
+    if args.joins and not joins:
+        print(f"{CANNOT}  the joins file has no rows", file=sys.stderr)
+        return 2
     if not sheet:
         print(f"{CANNOT}  the sheet has no rows", file=sys.stderr)
         return 2
@@ -239,6 +253,8 @@ def main(argv: list[str] | None = None) -> int:
         if build is field_checks and row.get("Status", "").upper() == "OUT OF SCOPE":
             continue
         try:
+            if row.get(EXTRA_CELLS):
+                raise BadRow("more cells than the header. Put quotes around any cell with a comma in it")
             check = build(row)
         except BadRow as exc:
             seen.add(CANNOT)

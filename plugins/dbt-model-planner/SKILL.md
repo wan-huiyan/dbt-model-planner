@@ -9,7 +9,8 @@ description: |
   SQL; or mentions "data sources schema", "source mapping", "transformation logic",
   "field mapping" or "document a plan" for a dbt model. Also "help me plan a dbt
   model", "create a planning spreadsheet", "which staging models should I join",
-  "validate source fields before writing SQL", "plan a dim/fact model from this brief".
+  "validate source fields before writing SQL", "plan a dim/fact model from this brief",
+  "map these columns to source tables", "plan the source mappings for this fact table".
   Do NOT use for SQL tuning, data analysis, pipeline orchestration, dbt CI/CD or
   migration, reviewing existing models for bugs, database schema design, dbt unit
   tests, Python cleaning scripts, Looker definitions or churn analysis.
@@ -86,6 +87,7 @@ Never fill in Review Feedback or mark a row CONFIRMED yourself.
 ## Step 4: three source checks (exists, filled, fresh)
 
 A column can exist and be all NULL, or be full of old data. All three must pass.
+An empty string counts as filled, so look at the values of text columns yourself.
 
 ```bash
 python3 scripts/source_checks.py --sheet signoff.csv --joins joins.csv --duckdb warehouse.duckdb
@@ -112,6 +114,8 @@ One Left Row Per Key`; join two key columns with `+`).
 - **fanout** fails when a LEFT JOIN returns more rows than the left table, which
   means the right side has duplicate keys. Keep one row per key with
   `row_number()` and a deterministic `order by` (timestamp, then a unique id).
+  It also fails when no left row finds a match: the row count is right, but every
+  joined column would be NULL.
 - **repeat** (when One Left Row Per Key is `yes`) fails when one right-hand row
   lands on several left rows. The row count does not change, but sums do. This is
   what happens with an order ID read from the page URL: every page of the checkout
