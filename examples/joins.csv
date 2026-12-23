@@ -1,0 +1,4 @@
+Left Table,Right Table,Left Key,Right Key,One Left Row Per Key
+analytics.orders,analytics.customers,customer_id,customer_id,no
+analytics.orders,analytics.products,product_id,product_id,no
+analytics.events,analytics.orders,order_id,order_id,yes

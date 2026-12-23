@@ -1,0 +1,8 @@
+Target Column,Description,Example Values,Source Model(s),Source Table,Source Field,Transformation Logic,Reusable From Previous Work,Questions / Caveats,Freshness Column,Max Age Days,Filled Since,Min Filled %,Review Feedback,Status
+revenue,Order value after discount,12.0,orders,analytics.orders,revenue,direct,,,order_date,2,,99,,PENDING
+order_date,Day the order was placed,2026-12-01,orders,analytics.orders,order_date,direct,,,order_date,2,,99,,PENDING
+channel,Marketing channel,email,orders,analytics.orders,channel,direct,,,order_date,2,,99,,PENDING
+discount_code,Code used on the order,SAVE10,orders,analytics.orders,discount_code,direct,,Is this still collected?,order_date,2,,,,ACTION NEEDED
+gift_message,Message on a gift order,Happy birthday,orders,analytics.orders,gift_message,direct,,,order_date,2,,,,PENDING
+customer_segment,Segment of the buyer,segment_1,customers,analytics.customers,segment,left join on customer_id,,,updated_at,7,,99,,PENDING
+product_name,Name of the product,product_1,products,analytics.products,product_name,left join on product_id,,,none,,,99,,PENDING
