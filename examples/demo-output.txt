@@ -1,0 +1,36 @@
+$ python3 plugins/dbt-model-planner/scripts/source_checks.py --sheet examples/signoff.csv --joins examples/joins.csv --duckdb demo.duckdb --today 2026-12-23
+revenue <- analytics.orders.revenue
+  PASS         exists
+  PASS         filled  200 of 200 rows (100.0%), needs 99%
+  PASS         fresh   newest 2026-12-22, 1 days old, limit 2
+order_date <- analytics.orders.order_date
+  PASS         exists
+  PASS         filled  200 of 200 rows (100.0%), needs 99%
+  PASS         fresh   newest 2026-12-22, 1 days old, limit 2
+channel <- analytics.orders.channel
+  PASS         exists
+  PASS         filled  200 of 200 rows (100.0%), needs 99%
+  PASS         fresh   newest 2026-12-22, 1 days old, limit 2
+discount_code <- analytics.orders.discount_code
+  PASS         exists
+  FAIL         filled  0 of 200 rows (0.0%)
+  PASS         fresh   newest 2026-12-22, 1 days old, limit 2
+gift_message <- analytics.orders.gift_message
+  FAIL         exists  Binder Error: Table "src" does not have a column named "gift_message"
+customer_segment <- analytics.customers.segment
+  PASS         exists
+  PASS         filled  20 of 20 rows (100.0%), needs 99%
+  FAIL         fresh   newest 2026-10-01, 83 days old, limit 7
+product_name <- analytics.products.product_name
+  PASS         exists
+  PASS         filled  6 of 6 rows (100.0%), needs 99%
+  WAIVED       fresh   sheet says none
+analytics.orders LEFT JOIN analytics.customers ON customer_id
+  PASS         fanout  200 rows before, 200 after
+analytics.orders LEFT JOIN analytics.products ON product_id
+  FAIL         fanout  200 rows before, 240 after
+analytics.events LEFT JOIN analytics.orders ON order_id
+  PASS         fanout  150 rows before, 150 after
+  FAIL         repeat  50 matched key(s) sit on 150 left rows: right-hand values repeat
+RESULT: at least one check failed
+(exit 1)

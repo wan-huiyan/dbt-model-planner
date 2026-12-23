@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "wan-huiyan-dbt-model-planner",
-  "description": "Single-plugin marketplace for dbt-model-planner — Full lifecycle dbt model planner: requirements → source mapping → planning spreadsheet with human review → schema validation → SQL model creation → verification. Multi-dialect support (Spark, Snowflake, BigQuery, Postgres).",
+  "description": "Single-plugin marketplace for dbt-model-planner: sign-off sheet and source checks before writing a dbt model.",
   "owner": {
     "name": "wan-huiyan"
   },
@@ -9,8 +9,8 @@
     {
       "name": "dbt-model-planner",
       "source": "./plugins/dbt-model-planner",
-      "description": "Full lifecycle dbt model planner: requirements → source mapping → planning spreadsheet with human review → schema validation → SQL model creation → verification. Multi-dialect support (Spark, Snowflake, BigQuery, Postgres).",
-      "version": "2.2.0"
+      "description": "Get field-by-field sign-off on where each number in a new dbt model comes from, and check every source exists, is filled, is fresh and joins without fan-out, before writing SQL.",
+      "version": "3.0.0"
     }
   ]
 }

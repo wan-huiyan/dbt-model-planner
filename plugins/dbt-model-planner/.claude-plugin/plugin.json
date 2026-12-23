@@ -1,7 +1,7 @@
 {
   "name": "dbt-model-planner",
-  "description": "Plan and build dbt models from schema requirements through structured planning with human review, schema validation, and multi-dialect SQL generation.",
-  "version": "2.2.0",
+  "description": "Get field-by-field sign-off on where each number in a new dbt model comes from, and check every source exists, is filled, is fresh and joins without fan-out, before writing SQL.",
+  "version": "3.0.0",
   "author": {
     "name": "Huiyan Wan"
   },

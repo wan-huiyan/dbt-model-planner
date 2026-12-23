@@ -257,7 +257,7 @@
       "assertions": [
         {"type": "contains", "value": "grain", "description": "Asks about or identifies the model grain"},
         {"type": "contains", "value": "source", "description": "Discusses source models or tables"},
-        {"type": "pattern", "value": "(?i)(phase|step|plan)", "description": "References a structured planning process"},
+        {"type": "pattern", "value": "(?i)(step|sheet|plan)", "description": "References the planning steps and sheet"},
         {"type": "excludes", "value": "TODO", "description": "No placeholder text in output"}
       ]
     },
@@ -295,12 +295,12 @@
     },
     {
       "id": "tc-5",
-      "prompt": "Help me plan a new dbt model. I have 4 target columns and all sources are obvious — is the full 7-phase process needed?",
+      "prompt": "Help me plan a new dbt model. I have 4 target columns and all sources are obvious — is the full five-step process needed?",
       "input_files": [],
       "assertions": [
         {"type": "pattern", "value": "(?i)(lightweight|simple|skip|fewer)", "description": "Recognizes this qualifies for the lightweight path"},
-        {"type": "excludes", "value": "must follow all 7 phases", "description": "Does not force full process on simple models"},
-        {"type": "pattern", "value": "(?i)(phase|checklist)", "description": "References the process framework"}
+        {"type": "excludes", "value": "must follow all five steps", "description": "Does not force full process on simple models"},
+        {"type": "pattern", "value": "(?i)(step|check)", "description": "References the process framework"}
       ]
     },
     {
