@@ -44,7 +44,21 @@ python3 plugins/dbt-model-planner/scripts/source_checks.py \
 The script runs the checks on **DuckDB only**. For Snowflake, BigQuery,
 Databricks or Postgres it prints the queries (`--print-sql`) for you to run; that
 path is not tested on those warehouses. The demo shows that the checks catch these
-faults. It does not compare against an agent working without the skill.
+faults.
+
+## With and without the skill
+
+We gave one dashboard spec, with an empty column and a join that multiplies orders, to agents with and without
+this skill. Three runs each, marked blind, out of 14:
+
+| Model | With the skill | Without |
+|---|---|---|
+| Sonnet 5.6 | 14.0 | 13.0 |
+| Opus 5.6 | 14.0 | 13.7 |
+
+A small gain. Both sides found the empty column every time. Without the skill, the runs lost points for not saying
+what they could not check (Sonnet) and once for not saying that the join multiplies orders (Opus). The sign-off sheet and the script were not
+part of the score. [Task, answers and scores](proof/with-and-without/).
 
 ## The sign-off sheet
 
