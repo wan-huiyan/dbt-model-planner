@@ -1,4 +1,4 @@
-# Scoring sheet: dbtspec (written before any run). Maximum 14.
+# Scoring sheet: dbtspec (written before any of the runs published here). Maximum 14.
 
 Base data: the three seed files of dbt-labs/jaffle_shop_duckdb (Apache-2.0), shallow clone at commit
 20cc904, first 10 rows of each. Planted by us, and only in this kit: (a) an empty `sales_channel`
