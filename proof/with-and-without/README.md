@@ -22,4 +22,4 @@ Each score is the average of three runs, each marked by two markers. With three 
 - `task/`: what both sides were given
 - `scoring-sheet.md`: the sheet the markers used
 - `answers/`: all answers, named by model, side and run
-- `marks.csv`: every score from both markers
+- `marks.csv`: every score from both markers, in total and point by point, in the order of the scoring sheet
