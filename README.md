@@ -53,12 +53,12 @@ this skill. Three runs each, marked blind, out of 14:
 
 | Model | With the skill | Without |
 |---|---|---|
-| Sonnet 5.6 | 14.0 | 13.0 |
+| Sonnet 5.6 | 13.7 | 13.7 |
 | Opus 5.6 | 14.0 | 13.7 |
 
-A small gain. Both sides found the empty column every time. Without the skill, the runs lost points for not saying
-what they could not check (Sonnet) and once for not saying that the join multiplies orders (Opus). The sign-off sheet and the script were not
-part of the score. [Task, answers and scores](proof/with-and-without/).
+**A tie.** Both sides found the empty column and the customers with several regions every time. Asked for a plan, a current
+model writes a good one without this skill. What the skill adds is the sign-off sheet and the script that checks the
+real tables. Neither was part of the score. [Task, answers and scores](proof/with-and-without/).
 
 ## The sign-off sheet
 

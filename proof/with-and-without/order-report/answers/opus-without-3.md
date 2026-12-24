@@ -1,36 +1,38 @@
-The model can be built from these four tables, but sales_channel may have no data, and two definitions need your decision first. I have seen only the first 10 rows of each table.
+Most of fct_order_report can be built from these tables, but sales_channel may not be. The column exists in raw_orders, but it is blank in all 10 sample rows. If it is blank throughout, the by-channel half of the dashboard has no source here.
 
-QUESTIONS FOR YOU
+I only have row counts and 10 rows per table, so the points marked "check" are not confirmed.
 
-1. Is sales_channel ever filled in? It is blank in all 10 sample orders. If it is blank throughout, the by-channel view cannot be built from these tables, and we need another source. If only older orders are blank, I would show them as "unknown". I would not guess a channel.
+CHECK FIRST
+Count the filled sales_channel values across all 99 orders. If they are blank, someone needs to say where web/store/phone is recorded. Until then, keep the column empty, leave the channel view off the dashboard, and do not infer channel from anything else.
 
-2. Which region counts when a customer has moved? There are 117 region rows for 100 customers. Customer 3, for example, ordered on 2 January 2018 while in south, then moved to east on 22 March. I would use the region on the order date, so past weeks do not change when someone moves. Using today's region would restate history.
+BUILD
+Start from raw_orders (99 rows) and left join everything else, so the result stays at 99 rows.
 
-3. What counts as "money taken"? Payments include coupons and gift cards, and some orders are returned. My default is to add up every payment, coupons included, and leave returned orders in with their status showing. If coupons are discounts, they should come out. No refunds are visible in the samples, so returned orders would still count as money taken.
+1. Payments: 113 rows for 99 orders, and order 9 has two. Sum to one row per order before joining. Orders with no payment get amount_paid 0 and used_coupon false.
+2. Regions: 117 rows for 100 customers, so some customers have more than one. Pick one region per order before joining, or orders and money will be double counted.
+3. Customers: join raw_orders.user_id to raw_customers.id.
 
-PLAN
+FIELDS
+- order_id, order_date, status: straight from raw_orders.
+- customer_name: first_name plus last_name. The samples already hold only an initial ("P."). Check that all rows do, and shorten any that don't.
+- region: see question 1.
+- amount_paid: see questions 2 and 3.
+- used_coupon: true if any payment on the order has method "coupon".
+- is_first_order: the customer's earliest order_date, with the lowest order id breaking ties. It means first in this table; earlier orders may exist elsewhere.
 
-Start from raw_orders and keep one row per order. Reduce every other table to at most one row per order before joining.
+QUESTIONS FOR THE DASHBOARD OWNER
+1. If a customer changed region, which one counts? I would use the region in force on the order date, so past weeks do not change. For orders before the first assignment, I would use the earliest region.
+2. Are payment amounts in cents? Values such as 1000 and 2500 suggest so, but nothing states it. I would divide by 100 once confirmed; a wrong guess makes every total wrong by 100 times.
+3. Does "money taken" include coupons? I would leave them out, since no money comes in, and count gift cards. An order paid wholly by coupon would then show $0.
+4. Should returned orders still count? No refund field is listed. I would keep them, with their status, and show the original payment. Check for negative payments, which could be refunds.
 
-- Payments: total by order_id first, because an order can have several (order 9 has two). Amounts look like cents (1000, 2500), so divide by 100. Please confirm the unit. Orders with no payment get 0.
-- used_coupon: true if any payment on the order is a coupon above zero, otherwise false.
-- Region: take the customer's latest assignment on or before the order date. If the order predates their first assignment, or they have none, show "unknown". If two assignments share a date, there is no reliable way to choose, so flag it.
-- customer_name: join user_id to raw_customers.id. last_name already holds an initial with a full stop ("P."), so join the two names as they are.
-- is_first_order: the customer's earliest order_date, with the lowest order id breaking ties. Returned orders count as orders.
-- order_id, order_date and status: straight from raw_orders.
-
-CHECKS BEFORE BUILDING
-
-- Count blank sales_channel values by month.
-- List all status and payment_method values.
-- Look for payments with no matching order, orders with no matching customer, and duplicate region dates.
-- Count orders that predate the customer's first region.
-
-TESTS ON THE FINISHED MODEL
-
-- order_id is unique and never blank, and the row count equals raw_orders (99 now).
-- Total amount_paid equals total raw payments divided by 100, apart from any payments with no matching order.
+TESTS
+- Exactly 99 rows; order_id unique and never null.
+- Total amount_paid equals raw_payments after the unit conversion, minus excluded coupons. Any gap means payments without a matching order.
+- Every order finds a customer and a region; list any that don't.
+- No customer has two regions assigned on the same date.
 - Each customer with orders has exactly one first order.
-- Region is never blank, and the number of "unknown" regions and channels is reported.
+- status, payment_method and sales_channel contain only expected values.
 
-The answer to question 1 decides whether the by-channel view is possible. Questions 2 and 3 change the figures but not the structure, so building can start on the defaults.
+ORDER OF WORK
+Run the checks and get the four answers, build the payment and region steps, then the final table and tests. Everything except sales_channel can go ahead without waiting for the channel source.

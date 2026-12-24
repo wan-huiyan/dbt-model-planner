@@ -1,41 +1,39 @@
-Plan for fct_order_report. It isn't ready to build: sales channel may have no data, and four definitions need your decision. I've only seen the table list and the first 10 rows of each table, so nothing below has been checked on full data.
+**The model can't be signed off yet. `sales_channel` may have no data, and four definitions need your decision.** I only saw row counts and the first 10 rows of each table, so the checks below still need running on the full tables.
 
-GRAIN
-One row per order, from raw_orders. Expect 99 rows.
+**Grain:** one row per order, starting from `raw_orders`. The result must have exactly 99 rows.
 
-BLOCKER
-sales_channel is blank in all 10 sample orders. If it is blank throughout, the split by channel can't be built from these tables. Who fills this column, and is the channel recorded elsewhere?
+| Field | Source and logic | State |
+|---|---|---|
+| order_id, order_date | `raw_orders.id`, `order_date` | Ready |
+| status | `raw_orders.status` | Ready; list all values |
+| sales_channel | `raw_orders.sales_channel` | **Blocked:** blank in all 10 sample rows |
+| customer_name | `first_name`, space, `last_name`, joined on `user_id = raw_customers.id` | Ready; `last_name` already holds an initial ("P.") |
+| region | `raw_customer_regions`, cut to one row per order | Decision 1 |
+| amount_paid | Sum of `raw_payments.amount` per order, divided by 100 if it is in cents | Decisions 2 and 3 |
+| used_coupon | True if any payment on the order is `coupon`; false if none | Ready |
+| is_first_order | Customer's earliest order by `order_date`, then `id`, over all orders | Decision 4 |
 
-DECISIONS NEEDED
-1. Region: some customers have changed region (117 region rows, 100 customers). Order 2 was placed on 2018-01-02 by customer 3, who was in south then and moved to east on 2018-03-22. Should it count as south (region when ordered) or east (current region)? I suggest region when ordered, so past weeks don't change.
-2. Coupons: do they count as money taken? Orders 3 and 4 show only coupon payments. I suggest excluding coupons from amount_paid and keeping used_coupon as the flag. Should gift cards count?
-3. Returned orders: do they stay in the order counts and money taken? I see no refunds in the samples. I suggest keeping the rows and status, and agreeing the dashboard's rule.
-4. Units: is amount in cents? It is a whole number, such as 1000. If so, divide by 100.
+**Two joins would duplicate orders**
+- **Payments:** 113 rows for 99 orders, and order 9 has two. Sum to one row per order before joining.
+- **Regions:** 117 rows for 100 customers, so some customers have several. Pick one row before joining, or their orders and money are counted more than once.
 
-FIELD MAPPING
-- order_id, order_date, status, sales_channel: directly from raw_orders (order_id is id).
-- customer_name: raw_customers, first_name plus last_name. last_name already holds an initial ("P."), so don't shorten it again.
-- region: raw_customer_regions, one row per order: the latest assigned_on on or before order_date. Show "unknown" if there is none.
-- amount_paid: sum of raw_payments.amount per order, after decisions 2 and 4. Orders with no payment show 0.
-- used_coupon: true if the order has a coupon payment above 0, otherwise false.
-- is_first_order: true on the customer's earliest order_date, with lowest id breaking ties. It means first in this table, so earlier history would be missed. I assume returned orders count.
+Use left joins so that no order is dropped. Show a missing region as "unknown" and an order without payments as 0.
 
-JOINS
-- Orders to customers: user_id = id.
-- Orders to payments: add payments up to one row per order before joining. There are 113 payments for 99 orders, and order 9 has two.
-- Orders to regions: pick one region row before joining. A plain join on customer would repeat orders and overstate counts and money.
-- Use left joins throughout, so no order is dropped.
+**Decisions for you**
+1. **Region:** the customer's region on the order date, or their latest? I suggest the order date, so past weeks don't change when a customer moves.
+2. **Units:** is `amount` in cents? Values such as 1000 and 2300 suggest so, but nothing confirms it.
+3. **Money taken:** do coupon and gift card payments count? Order 4 has only a 2500 coupon payment in the sample. I suggest excluding coupons; finance should decide on gift cards. Should returned orders count as zero? I see no refund data.
+4. **First order:** does a returned order count as the first? I suggest yes. If orders before 2018 are missing, some "first" orders will be wrong.
 
-CHECKS BEFORE WRITING SQL
-1. Count sales_channel values, including nulls and empty strings.
-2. List all status and payment_method values.
-3. Confirm ids are unique in orders and customers.
-4. Count orders with no customer, no payment, or no region on or before the order date, and payments with no order.
-5. Look for customers with two regions on the same date.
-6. Check the latest order_date. The samples only show January 2018, and a weekly dashboard needs current data.
+**Checks before any SQL is written**
+1. Count `sales_channel` by value, including nulls and empty strings. If it is empty, the by-channel view can't be built: no other table holds channel. Ask the owner of the order system for a source, or drop the view from this release.
+2. Find customers with several regions, two regions on the same `assigned_on`, no region, or a first assignment after their order.
+3. Confirm `id` is unique in orders and customers, and that every `user_id` and payment `order_id` finds a match.
+4. Check the newest `order_date`. The samples are from January 2018, and a weekly dashboard needs current data.
+5. Look for negative or null payment amounts.
 
-CHECKS AFTER BUILDING
-99 rows, unique order_id, and amount_paid matching the raw payments total under the agreed rules.
+**After the build:** confirm 99 rows, unique `order_id`, and total `amount_paid` equal to the total of the included payments.
 
-NEXT STEP
-Please answer the sales channel question and the four decisions, and have someone run the checks. The SQL can then be written.
+Payments have no date, so the dashboard can only show money by the week the order was placed.
+
+**Next step:** run check 1 and answer the four decisions.

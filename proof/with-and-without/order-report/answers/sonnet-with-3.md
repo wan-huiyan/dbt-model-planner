@@ -1,33 +1,41 @@
-Plan for fct_order_report: one row per order. I only saw row counts and first rows, so nothing below is verified on the full tables.
+PLAN: fct_order_report (one row per order)
 
-FIELDS (start from raw_orders and keep every order)
-- order_id, order_date, status: raw_orders id, order_date, status.
-- sales_channel: raw_orders.sales_channel. At risk, see question 1.
-- customer_name: first_name, a space, last_name (already an initial), from raw_customers, matching user_id to id.
-- region: raw_customer_regions, reduced to one row per order.
-- amount_paid: raw_payments.amount, summed per order before joining.
-- used_coupon: true if the order has a coupon payment above zero, otherwise false.
-- is_first_order: earliest order_date per user_id, ties broken by order id, worked out before any filtering.
+Based on table lists, row counts and the first 10 rows of each table. No queries have been run.
 
-DECISIONS NEEDED
-1. Channel is blank in all 10 sample orders. Is it filled elsewhere in the table, and if not, where is it recorded? This blocks the channel view.
-2. Region has 117 rows for 100 customers, so a direct join would duplicate orders and inflate money. Use region at order date (my recommendation, keeps past reports stable) or current region? Customer 3's order on 2018-01-02 is south by the first, east by the second. What should show if no region had been assigned yet?
-3. Amounts such as 1000 and 2000 look like cents, though you want dollars. I would divide by 100; please confirm.
-4. Do coupon and gift card payments count as money taken? I suggest excluding coupons and confirming gift cards with finance, to avoid counting them twice (at sale and at use).
-5. Orders 1 and 8 are returned but have payments. Keep the amount (gross) or zero it (net)? I suggest net for "money taken", if returns are refunded.
-6. Which statuses count toward order totals? Does a returned order count as a first order? I suggest keeping all rows, and counting it as first.
-7. Should an order with no payment show 0 (my suggestion) or blank?
+MAIN RISK
+sales_channel is blank in all 10 sample orders, and no other listed table holds a channel. If it is blank throughout, the channel view cannot be built. Please check how many of the 99 orders have a value, and who should be filling it.
+
+FIELD MAPPING (all pending your sign-off)
+- order_id: raw_orders.id
+- order_date: raw_orders.order_date
+- status: raw_orders.status
+- sales_channel: raw_orders.sales_channel; treat empty text as missing
+- customer_name: first_name + space + last_name (already an initial, e.g. "P."), joining raw_orders.user_id to raw_customers.id
+- region: raw_customer_regions, latest assigned_on on or before order_date, matched on customer_id
+- amount_paid: sum of raw_payments.amount per order, divided by 100 (amounts look like cents); 0 if no payment
+- used_coupon: true if the order has a coupon payment above 0, otherwise false
+- is_first_order: earliest order_date per user_id, ties broken by order id, ranked before any filtering
+
+JOIN RISKS
+There are 113 payments for 99 orders, so total them to one row per order before joining.
+
+There are 117 region rows for 100 customers, so a direct join could duplicate orders and overstate money. Keep one region row per order. We also need a tie-break for two assignments on the same date, and an "unknown" region where none applies.
+
+DECISIONS FOR YOU
+1. Region when the order was placed, or the customer's current region? I recommend the former, so past results don't move when customers are reassigned.
+2. Does "money taken" include coupons and gift cards? Order 4 is paid entirely by coupon. My default is to include them, so please confirm.
+3. Should returned orders count in order numbers, money and first-order status? Order 1 is returned but has a payment, and I see no refund field.
+4. Are the amounts really cents? Please confirm against a known order.
+5. Does raw_orders hold all history? If not, "first order" only means first in this table.
 
 CHECKS BEFORE BUILDING
-- Filled: count non-blank sales_channel values, overall and by month. Do the same for other fields used.
-- Current: find the latest order_date. Samples are from 2017-2018, which would be useless for a weekly dashboard if that is also the newest data.
-- Unique: id in raw_orders, raw_customers and raw_payments; customer_id plus assigned_on in regions.
-- Matching: orders without a customer, region or payment, and payments without an order.
-- History: does raw_orders go back to the business's first sale? If not, "first order" only means first in this data.
+- Fill rates for every source column, especially sales_channel.
+- Latest order_date. The samples are from 2018, which matters for a weekly dashboard. Payments and customers show no load date.
+- Duplicate order or customer ids.
+- Orders without a customer, payment or applicable region, and payments without an order.
+- Customers with several region rows, including same-date ties.
+- All values of status and payment_method.
 
-ACCEPTANCE TESTS
-- Exactly as many rows as raw_orders (currently 99), with unique order_id.
-- Total amount_paid reconciles to raw_payments under the agreed rules.
-- Missing region and channel counts are reported, not silently dropped.
-
-Next step: get answers to 1-5 and run the checks, then write the model.
+CHECKS ON THE BUILT MODEL
+- 99 rows (at current volume), with unique order_id.
+- Total amount_paid equals total payments for those orders, after unit conversion.
