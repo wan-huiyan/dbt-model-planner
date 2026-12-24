@@ -1,0 +1,11 @@
+customer_id,region,assigned_on
+1,south,2017-03-19
+2,west,2017-03-19
+3,north,2017-01-08
+4,north,2017-03-23
+5,north,2017-06-04
+6,west,2017-05-18
+7,west,2017-07-18
+8,west,2017-07-22
+9,east,2017-03-10
+10,north,2017-02-19
